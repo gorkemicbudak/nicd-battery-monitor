@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ni-Cd Pil ve Ortam İzleme Paneli</title>
+  <style>
+    /* =========================================================================
+       1. TEMA RENKLERİ, DERİNLİK VE ARKA PLAN TASARIMI (Endüstriyel SCADA Koyu)
+       ========================================================================= */
+    :root {
+      --bg-base: #060b14;
+      --bg-elevated: rgba(13, 21, 36, 0.78);
+      --bg-surface: rgba(18, 29, 49, 0.72);
+      --bg-inset: rgba(7, 13, 24, 0.85);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --highlight-top: rgba(255, 255, 255, 0.06);
+
+      --text: #eef4fc;
+      --text-soft: #cbd5e1;
+      --muted: #8499b8;
+
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --crit: #ef4444;
+      --crit-soft: rgba(239, 68, 68, 0.18);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.15);
+      --off: #475569;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow-card: 0 12px 32px -14px rgba(0, 0, 0, 0.75), inset 0 1px 0 var(--highlight-top);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      color-scheme: dark;
+    }
+
+    body {
+      position: relative;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.42;
+      background-color: var(--bg-base);
+      /* Çok katmanlı atmosferik arka plan: derin lacivert-camgöbeği ışık derinliği */
+      background-image:
+        radial-gradient(ellipse 75% 55% at 10% -5%, rgba(56, 189, 248, 0.12), transparent 60%),
+        radial-gradient(ellipse 65% 50% at 92% 8%, rgba(34, 197, 94, 0.08), transparent 58%),
+        radial-gradient(ellipse 70% 55% at 50% 108%, rgba(99, 102, 241, 0.09), transparent 62%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* Mühendislik/SCADA hassasiyeti veren hafif arka plan teknik ızgarası */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(ellipse 85% 80% at 50% 35%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 35%, #000 35%, transparent 100%);
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    /* Sayılar değiştikçe yatay kayma olmasın diye sabit genişlikli rakamlar */
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Koyu endüstriyel ince kaydırma çubuğu */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 11, 20, 0.5);
+      border-radius: 99px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 99px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+
+    /* =========================================================================
+       2. ÜST BAŞLIK ŞERİDİ (Cam efektli kokpit başlığı)
+       ========================================================================= */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-elevated);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(34, 197, 94, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.16);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      color: var(--text);
+    }
+
+    .brand .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.15px;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-soft);
+      transition: border-color 0.2s var(--ease-out), background 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.18s var(--ease-out);
+    }
+
+    .pill.ok {
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.12);
+      box-shadow: 0 0 18px -6px rgba(34, 197, 94, 0.5);
+    }
+
+    .pill.crit {
+      border-color: rgba(239, 68, 68, 0.58);
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.16);
+      box-shadow: 0 0 18px -6px rgba(239, 68, 68, 0.55);
+    }
+
+    /* Canlı bağlantı nabız noktası */
+    .dot {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .pill.ok .dot::after,
+    .pill.crit .dot::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      opacity: 0;
+      animation: dot-sonar 2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+    }
+
+    @keyframes dot-sonar {
+      0% {
+        transform: scale(0.7);
+        opacity: 0.85;
+      }
+
+      100% {
+        transform: scale(2.1);
+        opacity: 0;
+      }
+    }
+
+    /* Üst çubuktaki tıklanabilir CSV İndir ve Sesli Alarm düğmeleri */
+    .pill-btn {
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .pill-btn:hover {
+      border-color: rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.12);
+      color: #e0f2fe;
+      transform: translateY(-1px);
+    }
+
+    .pill-btn.active {
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.14);
+    }
+
+    .pill-btn.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       3. DEMO SENARYO ÇUBUĞU (Yalnızca --demo modunda görünür)
+       ========================================================================= */
+    .demo-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.11), rgba(56, 189, 248, 0.04));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px dashed rgba(56, 189, 248, 0.42);
+      border-radius: var(--radius-md);
+      padding: 10px 15px;
+      font-size: 0.82rem;
+    }
+
+    .demo-bar.visible {
+      display: flex;
+    }
+
+    .demo-bar strong {
+      color: var(--info);
+      margin-right: 4px;
+      letter-spacing: 0.3px;
+    }
+
+    .demo-btn {
+      background: rgba(15, 24, 42, 0.85);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 11px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.18s var(--ease-out);
+    }
+
+    .demo-btn:hover {
+      border-color: var(--info);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
+    .demo-btn.active {
+      background: var(--info);
+      color: #041320;
+      border-color: var(--info);
+      box-shadow: 0 0 16px -4px rgba(56, 189, 248, 0.75);
+    }
+
+    /* =========================================================================
+       4. ALARM / DURUM ŞERİDİ
+       ========================================================================= */
+    .alarm-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-weight: 600;
+      font-size: 0.88rem;
+      transition: border-color 0.28s var(--ease-out), background 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out);
+    }
+
+    .alarm-banner.ok {
+      border-color: rgba(34, 197, 94, 0.38);
+      background: linear-gradient(90deg, rgba(34, 197, 94, 0.13), rgba(13, 21, 36, 0.82));
+      color: #bbf7d0;
+    }
+
+    .alarm-banner.warn {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(13, 21, 36, 0.82));
+      color: #fde68a;
+    }
+
+    .alarm-banner.crit {
+      border-color: rgba(239, 68, 68, 0.8);
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.22), rgba(24, 14, 22, 0.88));
+      color: #fecaca;
+      animation: crit-glow 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes crit-glow {
+      from {
+        box-shadow: 0 0 0 rgba(239, 68, 68, 0);
+      }
+
+      to {
+        box-shadow: 0 0 24px rgba(239, 68, 68, 0.36);
+      }
+    }
+
+    .badge-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .badge.critical {
+      background: var(--crit);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);
+    }
+
+    .badge.error {
+      background: rgba(239, 68, 68, 0.24);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+    }
+
+    .badge.warn {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
+    .badge.info {
+      background: rgba(56, 189, 248, 0.18);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    /* =========================================================================
+       5. CAM EFEKTLİ KARTLAR VE 5 ÖZET KARTI (KPI)
+       ========================================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 13px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--bg-elevated);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 17px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.25s var(--ease-out), transform 0.22s var(--ease-out), background 0.25s var(--ease-out);
+    }
+
+    .kpi-grid .card {
+      overflow: hidden;
+    }
+
+    /* KPI kartlarının üstünde ince vurgu şeridi */
+    .kpi-grid .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.55), rgba(56, 189, 248, 0.05));
+      opacity: 0.65;
+      transition: opacity 0.25s var(--ease-out), background 0.25s var(--ease-out);
+    }
+
+    .kpi-grid .card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .kpi-grid .card:hover::before {
+      opacity: 1;
+    }
+
+    .card.crit {
+      border-color: rgba(239, 68, 68, 0.78);
+      background: linear-gradient(160deg, rgba(239, 68, 68, 0.16), rgba(15, 20, 34, 0.86));
+      box-shadow: 0 0 26px -8px rgba(239, 68, 68, 0.45), inset 0 1px 0 rgba(254, 202, 202, 0.14);
+    }
+
+    .kpi-grid .card.crit::before {
+      background: linear-gradient(90deg, var(--crit), rgba(239, 68, 68, 0.2));
+      opacity: 1;
+    }
+
+    .card-title {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.85px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .card-value {
+      font-size: 1.78rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin: 6px 0 4px;
+      transition: color 0.25s var(--ease-out);
+    }
+
+    .card-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Haberleşme kartı altındaki alt alta paket sayaçları */
+    .pkt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+
+    .pkt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+    }
+
+    .pkt-num {
+      font-weight: 700;
+    }
+
+    .c-ok {
+      color: var(--ok);
+    }
+
+    .c-warn {
+      color: var(--warn);
+    }
+
+    .c-crit {
+      color: var(--crit);
+    }
+
+    .c-info {
+      color: var(--info);
+    }
+
+    .c-off {
+      color: var(--muted);
+    }
+
+    /* Bağlantı >3 sn koptuğunda eski (bayat) ölçümleri soluklaştır ki canlı sanılmasın */
+    .stale-data {
+      opacity: 0.46;
+      filter: grayscale(0.45);
+      transition: opacity 0.3s var(--ease-out), filter 0.3s var(--ease-out);
+    }
+
+    .stale-badge {
+      display: none;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.6);
+    }
+
+    .stale-badge.visible {
+      display: inline-block;
+    }
+
+    /* =========================================================================
+       6. 10 HÜCRE IZGARASI (C1 .. C10)
+       ========================================================================= */
+    .section-title {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+      letter-spacing: 0.2px;
+    }
+
+    .cells-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 980px) {
+      .cells-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .cell-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 13px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out), transform 0.2s var(--ease-out), opacity 0.25s var(--ease-out);
+    }
+
+    .cell-card:hover:not(.off) {
+      transform: translateY(-1px);
+      border-color: var(--border-strong);
+    }
+
+    .cell-card.ok {
+      border-color: rgba(34, 197, 94, 0.32);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.06), rgba(15, 24, 42, 0.72));
+    }
+
+    .cell-card.warn {
+      border-color: rgba(245, 158, 11, 0.58);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.09), rgba(15, 24, 42, 0.76));
+    }
+
+    .cell-card.crit {
+      border-color: rgba(239, 68, 68, 0.8);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.15), rgba(22, 14, 24, 0.85));
+      box-shadow: 0 0 18px -6px rgba(239, 68, 68, 0.45);
+    }
+
+    .cell-card.off {
+      opacity: 0.48;
+    }
+
+    .cell-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    .cell-id {
+      font-weight: 700;
+      color: var(--text-soft);
+      letter-spacing: 0.3px;
+    }
+
+    .cell-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-soft);
+    }
+
+    .cell-volt {
+      font-size: 1.44rem;
+      font-weight: 700;
+      margin: 9px 0 11px;
+      letter-spacing: -0.2px;
+    }
+
+    /* Akışkan hücre doluluk çubuğu (0.90 V -> 1.65 V) */
+    .bar-bg {
+      width: 100%;
+      height: 7px;
+      background: rgba(6, 11, 20, 0.85);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      transition: width 0.55s var(--ease-out), background 0.3s var(--ease-out);
+    }
+
+    .bar-fill.ok {
+      background: linear-gradient(90deg, #16a34a, #4ade80);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);
+    }
+
+    .bar-fill.warn {
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+    }
+
+    .bar-fill.crit {
+      background: linear-gradient(90deg, #dc2626, #f87171);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+    }
+
+    .bar-fill.off {
+      background: var(--off);
+    }
+
+    /* =========================================================================
+       6B. OTURUM HÜCRE GERİLİM İSTATİSTİKLERİ BLOĞU (Şu Ana Kadar Max/Ort/Min/ΔV)
+       ========================================================================= */
+    .cs-header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cs-reset-btn {
+      background: rgba(15, 24, 42, 0.85);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s var(--ease-out);
+    }
+
+    .cs-reset-btn:hover {
+      border-color: var(--info);
+      color: #e0f2fe;
+      background: rgba(56, 189, 248, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .cs-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 11px;
+    }
+
+    @media (max-width: 900px) {
+      .cs-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .cs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cs-box {
+      position: relative;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+      overflow: hidden;
+      transition: border-color 0.22s var(--ease-out), transform 0.2s var(--ease-out);
+    }
+
+    .cs-box:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .cs-box::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--cs-accent, var(--info));
+      opacity: 0.85;
+    }
+
+    .cs-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .cs-value {
+      font-size: 1.56rem;
+      font-weight: 700;
+      margin: 5px 0 3px;
+      letter-spacing: -0.25px;
+    }
+
+    .cs-sub {
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    /* =========================================================================
+       7. ORTA-ALT BÖLÜM: AKIŞKAN 5 SEKMELİ SPLINE GRAFİK + SİSTEM ÖZETİ
+       ========================================================================= */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.48fr 1fr;
+      gap: 13px;
+    }
+
+    @media (max-width: 920px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .chart-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chart-tab {
+      background: rgba(10, 17, 30, 0.72);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-out);
+    }
+
+    .chart-tab:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    /* Aktif sekme kendi sensörünün imza rengiyle vurgulanır */
+    .chart-tab.active {
+      background: color-mix(in srgb, var(--tab-accent, #38bdf8) 16%, rgba(10, 17, 30, 0.9));
+      color: var(--text);
+      border-color: var(--tab-accent, #38bdf8);
+      box-shadow: 0 0 14px -4px color-mix(in srgb, var(--tab-accent, #38bdf8) 65%, transparent);
+    }
+
+    .chart-range {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 9px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: linear-gradient(180deg, rgba(7, 13, 25, 0.94), rgba(10, 18, 33, 0.96));
+      box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Orantılı SVG: tüm çözünürlüklerde keskin ve net kalır */
+    .chart-box svg {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 680 / 230;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* Canlı ölçüm uç noktasındaki akışkan radar halkası */
+    .live-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: live-beacon 1.9s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+    }
+
+    @keyframes live-beacon {
+      0% {
+        transform: scale(1);
+        opacity: 0.75;
+      }
+
+      100% {
+        transform: scale(2.9);
+        opacity: 0;
+      }
+    }
+
+    /* İmleci takip eden yüzen cam tooltip */
+    .chart-tooltip {
+      display: none;
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(7, 13, 25, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--info);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      line-height: 1.35;
+      color: var(--text);
+      pointer-events: none;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      z-index: 4;
+      transition: left 0.08s linear, top 0.08s linear;
+    }
+
+    .tt-time {
+      color: var(--muted);
+      font-size: 0.71rem;
+      margin-bottom: 1px;
+    }
+
+    .tt-val {
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .tt-delta {
+      font-size: 0.71rem;
+      color: var(--muted);
+      margin-left: 5px;
+      font-weight: 600;
+    }
+
+    /* Sağ alt "Sistem & Haberleşme Özeti" satırları */
+    .diag-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.83rem;
+    }
+
+    .diag-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      transition: border-color 0.2s var(--ease-out);
+    }
+
+    .diag-row:hover {
+      border-color: var(--border-strong);
+    }
+
+    .diag-key {
+      color: var(--muted);
+    }
+
+    .diag-val {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    /* Ham çerçeveyi varsayılan olarak gizleyen açılır kutu */
+    .raw-details {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .raw-details summary {
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s;
+    }
+
+    .raw-details summary:hover {
+      color: var(--text);
+    }
+
+    .raw-box {
+      margin-top: 7px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.75rem;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      color: #93c5fd;
+      word-break: break-all;
+    }
+
+    /* =========================================================================
+       8. EN ALT BÖLÜM: SAAT DAMGALI CANLI OLAY VE ALARM GÜNLÜĞÜ
+       ========================================================================= */
+    .event-list {
+      max-height: 185px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .event-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.81rem;
+      transition: border-color 0.18s var(--ease-out);
+    }
+
+    .event-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .event-time {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .event-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .event-dot.ok {
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+    }
+
+    .event-dot.warn {
+      background: var(--warn);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+    }
+
+    .event-dot.crit {
+      background: var(--crit);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.75);
+    }
+
+    .event-dot.info {
+      background: var(--info);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+    }
+
+    .event-empty {
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 8px 4px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- ÜST BAŞLIK VE HIZLI EYLEM DÜĞMELERİ -->
+    <header>
+      <div class="brand">
+        <!-- Vektörel pil/enerji amblemi (çevrimdışı inline SVG) -->
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="6.5" width="16.5" height="11" rx="2.5" stroke="#38bdf8" stroke-width="1.8" />
+            <path d="M21.5 10V14" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+            <path d="M11.6 9L8.9 12.4H11.2L10.3 15L13 11.6H10.7L11.6 9Z" fill="#4ade80" />
+          </svg>
+        </div>
+        <div>
+          <h1>Ni-Cd Pil ve Ortam İzleme Paneli</h1>
+          <div class="sub">1S → 10S Hücre Gerilimi · BME280 (T / RH / P) · MQ-2 Duman · NICD v1</div>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <span id="connPill" class="pill crit"><span class="dot"></span>BAĞLANTI BEKLENİYOR</span>
+        <span class="pill" id="portLabel">Kaynak: —</span>
+        <span class="pill num" id="uptimeLabel">Süre: —</span>
+        <a id="csvLabel" href="/api/download_csv" class="pill pill-btn disabled"
+          title="Aktif CSV kayıt dosyasını Excel uyumlu indir">💾 CSV: —</a>
+        <button id="soundBtn" type="button" class="pill pill-btn"
+          title="Duman veya kritik düşük hücre alarmında sesli uyarı">🔇 Ses: Kapalı</button>
+      </div>
+    </header>
+
+    <!-- DEMO KONTROL ÇUBUĞU (Yalnızca --demo modunda aktif olur) -->
+    <div id="demoBar" class="demo-bar">
+      <strong>🧪 DEMO TEST SENARYOSU:</strong>
+      <button class="demo-btn" data-scen="normal">✅ 10S Normal</button>
+      <button class="demo-btn" data-scen="1s">Sadece 1S</button>
+      <button class="demo-btn" data-scen="smoke">🔥 Duman Alarmı</button>
+      <button class="demo-btn" data-scen="low_cell">⚠️ Düşük Hücre (C4)</button>
+      <button class="demo-btn" data-scen="disconnect">🔌 Bağlantı Kopar (&gt;3s)</button>
+      <button class="demo-btn" data-scen="bad_frame">💥 Bozuk Paket Gönder</button>
+    </div>
+
+    <!-- CANLI ALARM / DURUM ŞERİDİ -->
+    <div id="alarmBanner" class="alarm-banner warn">
+      <div class="badge-list">Veri bekleniyor...</div>
+      <span class="num" style="font-size:0.8rem; opacity:0.8;">Bayrak: ----</span>
+    </div>
+
+    <!-- 5 ANA ÖZET KARTI (Bağlantı kopunca soluklaşır) -->
+    <section id="kpiSection" class="kpi-grid">
+      <div class="card">
+        <div class="card-title">Paket Toplam Gerilimi</div>
+        <div id="packVal" class="card-value num c-off">—</div>
+        <div id="packSub" class="card-sub num">Hücre bekleniyor</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Hücre Dengesizliği (ΔV)</div>
+        <div id="imbVal" class="card-value num c-off">—</div>
+        <div id="imbSub" class="card-sub num">En az 2 hücre gerekir</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Ortam (BME280)</div>
+        <div id="envVal" class="card-value num c-off">BAĞLI DEĞİL</div>
+        <div id="envSub" class="card-sub num">Nem: — · Basınç: —</div>
+      </div>
+
+      <div id="smokeCard" class="card">
+        <div class="card-title">Duman / Gaz (MQ-2)</div>
+        <div id="smokeVal" class="card-value c-off">BAĞLI DEĞİL</div>
+        <div id="smokeSub" class="card-sub num">Rs/R0: —</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">MCU Besleme &amp; Haberleşme</div>
+        <div id="commVal" class="card-value num c-info">—</div>
+        <div class="pkt-list num" title="STM32'den saniyede 1 gelen ölçüm paketleri">
+          <div class="pkt-row"><span>Geçerli Paket</span><span id="pktOk" class="pkt-num c-ok">0</span></div>
+          <div class="pkt-row"><span>Kayıp Paket</span><span id="pktLost" class="pkt-num c-off">0</span></div>
+          <div class="pkt-row"><span>Bozuk Paket</span><span id="pktBad" class="pkt-num c-off">0</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 HÜCRE IZGARASI (Sade ve okunaklı hücre görünümü) -->
+    <section id="cellsSection" class="card">
+      <div class="section-title">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span>Hücre Gerilimleri (C1 – C10)</span>
+          <span id="staleBadge" class="stale-badge">⏸️ BAYAT VERİ (BAĞLANTI YOK)</span>
+        </div>
+        <span style="font-size:0.76rem; color:var(--muted); font-weight:400;">
+          Yeşil: 1.15–1.60 V · Sarı: 1.00–1.15 V veya &gt;1.60 V · Kırmızı: &lt;1.00 V veya &gt;1.70 V
+        </span>
+      </div>
+      <div id="cellsGrid" class="cells-grid"></div>
+    </section>
+
+    <!-- YENİ BLOK: ŞU ANA KADAR ÖLÇÜLEN HÜCRE GERİLİM İSTATİSTİKLERİ (MAX / ORT / MIN / ΔV mV) -->
+    <section id="cellStatsSection" class="card">
+      <div class="section-title">
+        <span>📊 Hücre Gerilim İstatistikleri (Şu Ana Kadar Ölçülen)</span>
+        <div class="cs-header-right">
+          <span id="csCount" class="num" style="font-size:0.77rem; color:var(--muted); font-weight:500;">Veri
+            bekleniyor</span>
+          <button id="resetCellStatsBtn" type="button" class="cs-reset-btn"
+            title="Şu ana kadar toplanan Max, Ortalama ve Min değerlerini sıfırla">↺ Sıfırla</button>
+        </div>
+      </div>
+
+      <div class="cs-grid">
+        <div class="cs-box" style="--cs-accent:#38bdf8;">
+          <div class="cs-label">Maksimum Gerilim (Max)</div>
+          <div id="csMaxVal" class="cs-value num c-off">—</div>
+          <div id="csMaxSub" class="cs-sub num">Henüz ölçüm yok</div>
+        </div>
+
+        <div class="cs-box" style="--cs-accent:#22c55e;">
+          <div class="cs-label">Ortalama Gerilim (Ort)</div>
+          <div id="csAvgVal" class="cs-value num c-off">—</div>
+          <div id="csAvgSub" class="cs-sub num">Kümülatif hücre ortalaması</div>
+        </div>
+
+        <div class="cs-box" style="--cs-accent:#f59e0b;">
+          <div class="cs-label">Minimum Gerilim (Min)</div>
+          <div id="csMinVal" class="cs-value num c-off">—</div>
+          <div id="csMinSub" class="cs-sub num">Henüz ölçüm yok</div>
+        </div>
+
+        <div id="csDiffBox" class="cs-box" style="--cs-accent:#a78bfa;">
+          <div class="cs-label">Max – Min Gerilim Farkı (ΔV)</div>
+          <div id="csDiffVal" class="cs-value num c-off">—</div>
+          <div id="csDiffSub" class="cs-sub num">mV cinsinden toplam yayılım</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ORTA-ALT BÖLÜM: AKIŞKAN 5 SEKMELİ SPLINE GRAFİK + SİSTEM ÖZETİ -->
+    <section class="bottom-grid">
+      <div class="card chart-box">
+        <div class="chart-header">
+          <div class="chart-tabs" id="chartTabs">
+            <button type="button" class="chart-tab active" data-metric="pack_v" style="--tab-accent:#38bdf8;">⚡ Paket
+              (V)</button>
+            <button type="button" class="chart-tab" data-metric="temp_c" style="--tab-accent:#fb923c;">🌡️
+              Sıcaklık</button>
+            <button type="button" class="chart-tab" data-metric="rh_pct" style="--tab-accent:#2dd4bf;">💧 Nem</button>
+            <button type="button" class="chart-tab" data-metric="press_hpa" style="--tab-accent:#a78bfa;">🧭
+              Basınç</button>
+            <button type="button" class="chart-tab" data-metric="smoke_ratio" style="--tab-accent:#4ade80;">💨
+              Duman</button>
+          </div>
+          <span id="chartRange" class="chart-range num">—</span>
+        </div>
+        <div class="chart-wrap" id="chartWrap">
+          <svg id="chartSvg" viewBox="0 0 680 230"></svg>
+          <div id="chartTooltip" class="chart-tooltip num"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>📋 Sistem ve Haberleşme Özeti</span>
+          <span id="diagTime" class="num" style="font-size:0.77rem; color:var(--muted);">—</span>
+        </div>
+
+        <div class="diag-list">
+          <div class="diag-row">
+            <span class="diag-key">Aktif Hücreler</span>
+            <span id="diagCells" class="diag-val num">—</span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-key">Ortalama Hücre Gerilimi</span>
+            <span id="diagAvg" class="diag-val num">—</span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-key">Sensör Durumu</span>
+            <span id="diagSens" class="diag-val">—</span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-key">Veri Güvenliği (Checksum)</span>
+            <span id="diagCheck" class="diag-val num">—</span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-key">Haberleşme Kalitesi</span>
+            <span id="diagQual" class="diag-val num">—</span>
+          </div>
+        </div>
+
+        <!-- Teknik hata ayıklama için ham satır varsayılan olarak kapalı durur -->
+        <details class="raw-details">
+          <summary>🔧 Teknik ham satırı göster ($NICD)</summary>
+          <div id="rawFrame" class="raw-box">Henüz veri yok...</div>
+        </details>
+      </div>
+    </section>
+
+    <!-- EN ALT BÖLÜM: SAAT DAMGALI CANLI OLAY VE ALARM GÜNLÜĞÜ -->
+    <section class="card">
+      <div class="section-title">
+        <span>📜 Canlı Olay ve Alarm Günlüğü (Son 50 Kayıt)</span>
+        <span id="eventCount" class="num" style="font-size:0.78rem; color:var(--muted);">0 kayıt</span>
+      </div>
+      <div id="eventList" class="event-list">
+        <div class="event-empty">Olay bekleniyor...</div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. YARDIMCI FONKSİYONLAR VE GÜVENLİ METİN KAÇIŞI
+    // =========================================================================
+
+    // Dinamik metinleri HTML'e basarken özel karakterleri güvenli hâle getirir (XSS önlemi)
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Saniyeyi "00:05:42" biçimine çevirir
+    function formatUptime(sec) {
+      if (sec === null || sec === undefined) return "—";
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    // Hücre milivolt değerine ve yuvanın aktif olup olmamasına göre durum döner:
+    // - Pasif yuva (ör. 1S modunda C2..C10) -> gri "PASİF"
+    // - Aktif yuva ama veri yok (kablo kopuk / ADS hatası) -> kırmızı "HATA / KOPUK"
+    function classifyCell(mv, isActiveSlot = false, adsErr = false) {
+      if (!isActiveSlot) {
+        return { text: "PASİF", cls: "off", pct: 0, vText: "—" };
+      }
+      if (mv === null || mv === undefined) {
+        return {
+          text: adsErr ? "I2C HATA" : "HATA / KOPUK",
+          cls: "crit",
+          pct: 0,
+          vText: "YOK"
+        };
+      }
+      const vText = `${(mv / 1000).toFixed(3)} V`;
+      // Çubuk ölçeği: 900 mV (%0) .. 1650 mV (%100)
+      const pct = Math.max(0, Math.min(100, ((mv - 900) / (1650 - 900)) * 100));
+      if (mv < 1000) return { text: "KRİTİK", cls: "crit", pct, vText };
+      if (mv < 1150) return { text: "DÜŞÜK", cls: "warn", pct, vText };
+      if (mv <= 1450) return { text: "NORMAL", cls: "ok", pct, vText };
+      if (mv <= 1600) return { text: "DOLU", cls: "ok", pct, vText };
+      if (mv <= 1700) return { text: "YÜKSEK", cls: "warn", pct, vText };
+      return { text: "AŞIRI!", cls: "crit", pct: 100, vText };
+    }
+
+    // =========================================================================
+    // 1B. WEB AUDIO SESLİ KRİTİK ALARM MOTORU (%100 Çevrimdışı, Dosyasız)
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = false;
+    let lastBeepMs = 0;
+
+    function playTone(freqHz, durationSec, startOffsetSec = 0) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const t0 = audioCtx.currentTime + startOffsetSec;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freqHz, t0);
+      gain.gain.setValueAtTime(0.12, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + durationSec);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + durationSec);
+    }
+
+    // Kritik alarm aktifken en fazla 3 saniyede 1 kez çift-ton uyarı sesi çalar
+    function triggerCriticalAlarmSound() {
+      if (!soundEnabled || !audioCtx) return;
+      const now = Date.now();
+      if (now - lastBeepMs < 3000) return;
+      lastBeepMs = now;
+      playTone(880, 0.14, 0.00);
+      playTone(660, 0.18, 0.16);
+    }
+
+    document.getElementById("soundBtn").addEventListener("click", () => {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("soundBtn");
+      btn.textContent = soundEnabled ? "🔊 Ses: Açık" : "🔇 Ses: Kapalı";
+      btn.classList.toggle("active", soundEnabled);
+      if (soundEnabled) playTone(740, 0.09, 0); // Açıldığını doğrulayan kısa onay sesi
+    });
+
+    // =========================================================================
+    // 2. 10 HÜCRE KARTINI SAYFA AÇILIŞINDA BİR KEZ OLUŞTUR (Sade Görünüm)
+    // =========================================================================
+    const cellsGrid = document.getElementById("cellsGrid");
+    for (let i = 1; i <= 10; i++) {
+      const div = document.createElement("div");
+      div.className = "cell-card off";
+      div.id = `cell-${i}`;
+      div.innerHTML = `
+        <div class="cell-top">
+          <span class="cell-id">C${i}</span>
+          <span class="cell-tag" id="cell-tag-${i}">BAĞLI DEĞİL</span>
+        </div>
+        <div class="cell-volt num" id="cell-v-${i}">—</div>
+        <div class="bar-bg"><div class="bar-fill off" id="cell-bar-${i}"></div></div>
+      `;
+      cellsGrid.appendChild(div);
+    }
+
+    // Sunucu yeniden başlatılmadıysa diye yerel yedek oturum istatistik deposu
+    const localCellStats = {
+      lastSeq: null,
+      max_mv: null, max_cell: null, max_time: "",
+      min_mv: null, min_cell: null, min_time: "",
+      sum_mv: 0, samples: 0, packets: 0
+    };
+
+    function updateLocalCellStatsFallback(d, clockStr) {
+      if (!d || d.seq === localCellStats.lastSeq) return;
+      localCellStats.lastSeq = d.seq;
+      const validPairs = [];
+      for (let i = 0; i < d.cell_count; i++) {
+        const mv = d.cells_mv[i];
+        if (mv !== null && mv !== undefined) validPairs.push([i + 1, mv]);
+      }
+      if (validPairs.length === 0) return;
+      localCellStats.packets += 1;
+      for (const [cIdx, mv] of validPairs) {
+        localCellStats.sum_mv += mv;
+        localCellStats.samples += 1;
+        if (localCellStats.max_mv === null || mv > localCellStats.max_mv) {
+          localCellStats.max_mv = mv;
+          localCellStats.max_cell = cIdx;
+          localCellStats.max_time = clockStr || "";
+        }
+        if (localCellStats.min_mv === null || mv < localCellStats.min_mv) {
+          localCellStats.min_mv = mv;
+          localCellStats.min_cell = cIdx;
+          localCellStats.min_time = clockStr || "";
+        }
+      }
+    }
+
+    // Şu ana kadar ölçülen Max / Ort / Min / ΔV (mV) bloğunu ekrana basar
+    function renderCellStats(cs) {
+      const countEl = document.getElementById("csCount");
+      const maxVal = document.getElementById("csMaxVal");
+      const maxSub = document.getElementById("csMaxSub");
+      const avgVal = document.getElementById("csAvgVal");
+      const avgSub = document.getElementById("csAvgSub");
+      const minVal = document.getElementById("csMinVal");
+      const minSub = document.getElementById("csMinSub");
+      const diffBox = document.getElementById("csDiffBox");
+      const diffVal = document.getElementById("csDiffVal");
+      const diffSub = document.getElementById("csDiffSub");
+
+      if (!cs || !cs.samples || cs.max_mv === null || cs.min_mv === null) {
+        countEl.textContent = "Henüz ölçüm yok";
+        maxVal.textContent = "—"; maxVal.className = "cs-value num c-off";
+        maxSub.textContent = "Ölçüm bekleniyor";
+        avgVal.textContent = "—"; avgVal.className = "cs-value num c-off";
+        avgSub.textContent = "Kümülatif hücre ortalaması";
+        minVal.textContent = "—"; minVal.className = "cs-value num c-off";
+        minSub.textContent = "Ölçüm bekleniyor";
+        diffVal.textContent = "—"; diffVal.className = "cs-value num c-off";
+        diffSub.textContent = "mV cinsinden toplam yayılım";
+        diffBox.style.setProperty("--cs-accent", "#a78bfa");
+        return;
+      }
+
+      const avgMv = cs.avg_mv !== undefined && cs.avg_mv !== null
+        ? cs.avg_mv
+        : (cs.sum_mv / cs.samples);
+      const diffMv = cs.diff_mv !== undefined && cs.diff_mv !== null
+        ? cs.diff_mv
+        : (cs.max_mv - cs.min_mv);
+
+      countEl.textContent = `${cs.packets} paket · ${cs.samples} hücre ölçümü`;
+
+      maxVal.textContent = `${(cs.max_mv / 1000).toFixed(3)} V`;
+      maxVal.className = "cs-value num c-info";
+      maxSub.textContent = `Hücre C${cs.max_cell}${cs.max_time ? " · " + cs.max_time : ""}`;
+
+      avgVal.textContent = `${(avgMv / 1000).toFixed(3)} V`;
+      avgVal.className = "cs-value num c-ok";
+      avgSub.textContent = `${cs.samples} ölçümün genel ortalaması`;
+
+      minVal.textContent = `${(cs.min_mv / 1000).toFixed(3)} V`;
+      minVal.className = "cs-value num c-warn";
+      minSub.textContent = `Hücre C${cs.min_cell}${cs.min_time ? " · " + cs.min_time : ""}`;
+
+      diffVal.textContent = `${diffMv} mV`;
+      if (diffMv > 100) {
+        diffVal.className = "cs-value num c-crit";
+        diffSub.textContent = "Kritik yayılım (> 100 mV)";
+        diffBox.style.setProperty("--cs-accent", "#ef4444");
+      } else if (diffMv > 50) {
+        diffVal.className = "cs-value num c-warn";
+        diffSub.textContent = "Uyarı: > 50 mV fark oluştu";
+        diffBox.style.setProperty("--cs-accent", "#f59e0b");
+      } else {
+        diffVal.className = "cs-value num c-ok";
+        diffSub.textContent = "Dengeli yayılım (≤ 50 mV)";
+        diffBox.style.setProperty("--cs-accent", "#22c55e");
+      }
+    }
+
+    // "Sıfırla" düğmesine basılınca oturum istatistiklerini sıfırla
+    document.getElementById("resetCellStatsBtn").addEventListener("click", async () => {
+      localCellStats.lastSeq = null;
+      localCellStats.max_mv = null; localCellStats.max_cell = null; localCellStats.max_time = "";
+      localCellStats.min_mv = null; localCellStats.min_cell = null; localCellStats.min_time = "";
+      localCellStats.sum_mv = 0; localCellStats.samples = 0; localCellStats.packets = 0;
+      renderCellStats(null);
+      try {
+        await fetch("/api/reset_cell_stats", { method: "POST" });
+        pollData();
+      } catch (_err) {
+        // Sunucu eski sürümdeyse yerel sıfırlama zaten yapıldı
+      }
+    });
+
+    // =========================================================================
+    // 3. AKIŞKAN 5 SEKMELİ SPLINE GRAFİK MOTORU (Fritsch-Carlson Monoton Eğri)
+    // =========================================================================
+    const CHART_METRICS = {
+      pack_v: { label: "Paket Gerilimi", unit: " V", dec: 3, color: "#38bdf8", minSpan: 0.04 },
+      temp_c: { label: "Sıcaklık", unit: " °C", dec: 1, color: "#fb923c", minSpan: 1.0 },
+      rh_pct: { label: "Bağıl Nem", unit: " %", dec: 1, color: "#2dd4bf", minSpan: 4.0 },
+      press_hpa: { label: "Basınç", unit: " hPa", dec: 1, color: "#a78bfa", minSpan: 1.0 },
+      smoke_ratio: { label: "Duman (Rs/R0)", unit: "", dec: 2, color: "#4ade80", minSpan: 0.25, threshold: 0.60 }
+    };
+
+    let activeMetric = "pack_v";
+    let lastHistory = [];
+    let hoverIdx = null;
+
+    // SVG koordinat sistemi (viewBox 680 x 230)
+    const VB_W = 680, VB_H = 230;
+    const X_LEFT = 62, X_RIGHT = 662, Y_TOP = 18, Y_BOT = 196;
+
+    // Fritsch-Carlson Monoton Kübik Spline:
+    // Ölçüm noktalarını sahte tepe/çukur (overshoot) üretmeden ipeksi yumuşak eğriye dönüştürür
+    function buildMonotoneSpline(coords) {
+      const n = coords.length;
+      if (n === 0) return "";
+      if (n === 1) return `M ${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`;
+      if (n === 2) {
+        return `M ${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)} L ${coords[1].x.toFixed(1)},${coords[1].y.toFixed(1)}`;
+      }
+
+      // 1. Ardışık noktalar arası sekant eğimleri
+      const dx = new Array(n - 1);
+      const dy = new Array(n - 1);
+      const m = new Array(n - 1);
+      for (let i = 0; i < n - 1; i++) {
+        dx[i] = coords[i + 1].x - coords[i].x;
+        dy[i] = coords[i + 1].y - coords[i].y;
+        m[i] = dx[i] !== 0 ? dy[i] / dx[i] : 0;
+      }
+
+      // 2. Her düğümdeki başlangıç teğet eğimleri
+      const t = new Array(n);
+      t[0] = m[0];
+      t[n - 1] = m[n - 2];
+      for (let i = 1; i < n - 1; i++) {
+        if (m[i - 1] * m[i] <= 0) {
+          t[i] = 0; // Yön değişiminde düzleş -> taşma (overshoot) oluşmaz
+        } else {
+          t[i] = (m[i - 1] + m[i]) * 0.5;
+        }
+      }
+
+      // 3. Monotonluk garantisi (Fritsch-Carlson kısıtlaması)
+      for (let i = 0; i < n - 1; i++) {
+        if (m[i] === 0) {
+          t[i] = 0;
+          t[i + 1] = 0;
+        } else {
+          const a = t[i] / m[i];
+          const b = t[i + 1] / m[i];
+          const h = Math.hypot(a, b);
+          if (h > 3) {
+            const scale = 3 / h;
+            t[i] = scale * a * m[i];
+            t[i + 1] = scale * b * m[i];
+          }
+        }
+      }
+
+      // 4. SVG Kübik Bézier (C) yolu üretimi
+      let path = `M ${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`;
+      for (let i = 0; i < n - 1; i++) {
+        const step = dx[i] / 3;
+        const c1x = coords[i].x + step;
+        const c1y = coords[i].y + t[i] * step;
+        const c2x = coords[i + 1].x - step;
+        const c2y = coords[i + 1].y - t[i + 1] * step;
+        path += ` C ${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${coords[i + 1].x.toFixed(1)},${coords[i + 1].y.toFixed(1)}`;
+      }
+      return path;
+    }
+
+    function renderChart(history) {
+      lastHistory = history || [];
+      const cfg = CHART_METRICS[activeMetric];
+      const svg = document.getElementById("chartSvg");
+      const rangeEl = document.getElementById("chartRange");
+      const tooltipEl = document.getElementById("chartTooltip");
+
+      const pts = lastHistory
+        .filter(h => h[activeMetric] !== null && h[activeMetric] !== undefined)
+        .map(h => ({ t: h.t, v: Number(h[activeMetric]) }));
+
+      if (pts.length < 2) {
+        rangeEl.textContent = `${cfg.label}: Veri bekleniyor`;
+        tooltipEl.style.display = "none";
+        svg.innerHTML = `<text x="${VB_W / 2}" y="${VB_H / 2}" fill="#64748b" font-size="13" text-anchor="middle">${escapeHtml(cfg.label)} için en az 2 geçerli ölçüm bekleniyor...</text>`;
+        return;
+      }
+
+      const vals = pts.map(p => p.v);
+      const minRaw = Math.min(...vals);
+      const maxRaw = Math.max(...vals);
+      const avgRaw = vals.reduce((a, b) => a + b, 0) / vals.length;
+
+      // Duman sekmesinde 0.60 alarm eşiğini ölçeğe dahil et ki çizgi daima görünür kalsın
+      const scaleMin = cfg.threshold !== undefined ? Math.min(minRaw, cfg.threshold - 0.05) : minRaw;
+      const scaleMax = cfg.threshold !== undefined ? Math.max(maxRaw, cfg.threshold + 0.05) : maxRaw;
+
+      const span = Math.max(cfg.minSpan, scaleMax - scaleMin);
+      const yMin = scaleMin - span * 0.16;
+      const yMax = scaleMax + span * 0.16;
+
+      rangeEl.textContent =
+        `Min ${minRaw.toFixed(cfg.dec)} · Ort ${avgRaw.toFixed(cfg.dec)} · Max ${maxRaw.toFixed(cfg.dec)}${cfg.unit} (${pts.length}s)`;
+
+      const xAt = idx => X_LEFT + (idx / (pts.length - 1)) * (X_RIGHT - X_LEFT);
+      const yAt = val => Y_BOT - ((val - yMin) / (yMax - yMin)) * (Y_BOT - Y_TOP);
+
+      const coords = pts.map((p, i) => ({ x: xAt(i), y: yAt(p.v) }));
+      const linePath = buildMonotoneSpline(coords);
+      const areaPath = `${linePath} L ${X_RIGHT.toFixed(1)},${Y_BOT} L ${X_LEFT.toFixed(1)},${Y_BOT} Z`;
+
+      const lastPt = coords[coords.length - 1];
+      const lastX = lastPt.x.toFixed(1);
+      const lastY = lastPt.y.toFixed(1);
+
+      // 5 yatay hassas ızgara çizgisi ve sol Y ekseni etiketleri
+      let gridRows = "";
+      const tickCount = 4;
+      for (let i = 0; i <= tickCount; i++) {
+        const frac = i / tickCount;
+        const y = Y_TOP + frac * (Y_BOT - Y_TOP);
+        const val = yMax - frac * (yMax - yMin);
+        const isBase = i === tickCount;
+        gridRows += `
+          <line x1="${X_LEFT}" y1="${y.toFixed(1)}" x2="${X_RIGHT}" y2="${y.toFixed(1)}"
+            stroke="${isBase ? "rgba(148,163,184,0.22)" : "rgba(148,163,184,0.09)"}"
+            ${isBase ? "" : 'stroke-dasharray="3 4"'} />
+          <text x="${X_LEFT - 8}" y="${(y + 3.5).toFixed(1)}" fill="#7f95b5" font-size="10.5"
+            font-family="Consolas, monospace" text-anchor="end">${val.toFixed(cfg.dec)}</text>
+        `;
+      }
+
+      // Ortalama (Ort) referans çizgisi (eğilim sapmasını anında gösterir)
+      const avgY = yAt(avgRaw).toFixed(1);
+      const avgLineSvg = `
+        <line x1="${X_LEFT}" y1="${avgY}" x2="${X_RIGHT}" y2="${avgY}"
+          stroke="${cfg.color}" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="2 5" />
+      `;
+
+      // Alt X ekseni saat etiketleri (Başlangıç - Çeyrek - Orta - 3/4 - Son)
+      const timeIdxs = pts.length >= 8
+        ? [0, Math.floor((pts.length - 1) * 0.25), Math.floor((pts.length - 1) * 0.5), Math.floor((pts.length - 1) * 0.75), pts.length - 1]
+        : [0, Math.floor((pts.length - 1) * 0.5), pts.length - 1];
+
+      const timeLabels = timeIdxs.map((idx, pos) => {
+        const anchor = pos === 0 ? "start" : (pos === timeIdxs.length - 1 ? "end" : "middle");
+        return `<text x="${xAt(idx).toFixed(1)}" y="217" fill="#7f95b5" font-size="10.2" font-family="Consolas, monospace" text-anchor="${anchor}">${escapeHtml(pts[idx].t)}</text>`;
+      }).join("");
+
+      // Duman sekmesinde kırmızı kesikli 0.60 alarm eşik çizgisi + tehlike bölgesi gölgesi
+      let threshSvg = "";
+      if (cfg.threshold !== undefined) {
+        const ty = yAt(cfg.threshold);
+        const dangerH = Math.max(0, Y_BOT - ty);
+        threshSvg = `
+          <rect x="${X_LEFT}" y="${ty.toFixed(1)}" width="${X_RIGHT - X_LEFT}" height="${dangerH.toFixed(1)}" fill="rgba(239,68,68,0.08)" />
+          <line x1="${X_LEFT}" y1="${ty.toFixed(1)}" x2="${X_RIGHT}" y2="${ty.toFixed(1)}" stroke="#ef4444" stroke-width="1.4" stroke-dasharray="5 4" />
+          <text x="${X_RIGHT - 6}" y="${(ty - 5).toFixed(1)}" fill="#fca5a5" font-size="10" font-weight="700" text-anchor="end">ALARM EŞİĞİ (0.60)</text>
+        `;
+      }
+
+      // Fareyle üzerine gelinen nokta (Dikey + Yatay Crosshair + Parlayan Halka + Yüzen Tooltip)
+      let hoverSvg = "";
+      if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < pts.length) {
+        const hp = pts[hoverIdx];
+        const hx = coords[hoverIdx].x;
+        const hy = coords[hoverIdx].y;
+        const delta = hp.v - avgRaw;
+        const deltaSign = delta > 0 ? "+" : "";
+
+        hoverSvg = `
+          <line x1="${hx.toFixed(1)}" y1="${Y_TOP}" x2="${hx.toFixed(1)}" y2="${Y_BOT}" stroke="rgba(203,213,225,0.45)" stroke-width="1" stroke-dasharray="3 3" />
+          <line x1="${X_LEFT}" y1="${hy.toFixed(1)}" x2="${X_RIGHT}" y2="${hy.toFixed(1)}" stroke="rgba(203,213,225,0.22)" stroke-width="1" stroke-dasharray="3 3" />
+          <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="8.5" fill="${cfg.color}" fill-opacity="0.22" />
+          <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="4.8" fill="#060b14" stroke="${cfg.color}" stroke-width="2.4" />
+        `;
+
+        // Tooltip'i grafik kenarlarından taşmayacak şekilde noktanın yanına konumlandır
+        const pctX = (hx / VB_W) * 100;
+        const pctY = (hy / VB_H) * 100;
+        const placeLeft = pctX > 66;
+        tooltipEl.style.display = "block";
+        tooltipEl.style.borderColor = cfg.color;
+        tooltipEl.style.left = placeLeft ? `calc(${pctX.toFixed(1)}% - 155px)` : `calc(${pctX.toFixed(1)}% + 14px)`;
+        tooltipEl.style.top = `${Math.max(8, Math.min(62, pctY - 14)).toFixed(1)}%`;
+        tooltipEl.innerHTML = `
+          <div class="tt-time">🕒 ${escapeHtml(hp.t)}</div>
+          <div class="tt-val" style="color:${cfg.color};">${hp.v.toFixed(cfg.dec)}${escapeHtml(cfg.unit)}<span class="tt-delta">(Ort ${deltaSign}${delta.toFixed(cfg.dec)})</span></div>
+        `;
+      } else {
+        tooltipEl.style.display = "none";
+      }
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.34" />
+            <stop offset="65%" stop-color="${cfg.color}" stop-opacity="0.08" />
+            <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.00" />
+          </linearGradient>
+          <filter id="lineGlow" x="-8%" y="-20%" width="116%" height="140%">
+            <feGaussianBlur stdDeviation="2.6" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        ${gridRows}
+        ${avgLineSvg}
+        ${threshSvg}
+        <path d="${areaPath}" fill="url(#chartGrad)" />
+        <path d="${linePath}" fill="none" stroke="${cfg.color}" stroke-width="2.4"
+          stroke-linejoin="round" stroke-linecap="round" filter="url(#lineGlow)" />
+        <circle class="live-ring" cx="${lastX}" cy="${lastY}" r="4.5" fill="none" stroke="${cfg.color}" stroke-width="1.6" />
+        <circle cx="${lastX}" cy="${lastY}" r="4.2" fill="${cfg.color}" stroke="#060b14" stroke-width="1.6" />
+        ${hoverSvg}
+        ${timeLabels}
+      `;
+    }
+
+    // Sekme butonlarına tıklama olayı
+    document.querySelectorAll("#chartTabs .chart-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        activeMetric = tab.dataset.metric;
+        hoverIdx = null;
+        document.querySelectorAll("#chartTabs .chart-tab").forEach(t => {
+          t.classList.toggle("active", t === tab);
+        });
+        renderChart(lastHistory);
+      });
+    });
+
+    // Grafik üzerinde fare hareketiyle anlık değer okuma (Crosshair)
+    const chartSvgEl = document.getElementById("chartSvg");
+    chartSvgEl.addEventListener("mousemove", e => {
+      const ptsCount = lastHistory.filter(h => h[activeMetric] !== null && h[activeMetric] !== undefined).length;
+      if (ptsCount < 2) return;
+      const rect = chartSvgEl.getBoundingClientRect();
+      const viewX = ((e.clientX - rect.left) / rect.width) * VB_W;
+      const ratio = Math.max(0, Math.min(1, (viewX - X_LEFT) / (X_RIGHT - X_LEFT)));
+      const nextIdx = Math.round(ratio * (ptsCount - 1));
+      if (nextIdx !== hoverIdx) {
+        hoverIdx = nextIdx;
+        renderChart(lastHistory);
+      }
+    });
+    chartSvgEl.addEventListener("mouseleave", () => {
+      hoverIdx = null;
+      renderChart(lastHistory);
+    });
+
+    // =========================================================================
+    // 4. EKRANI /api/data JSON VERİSİYLE GÜNCELLE
+    // =========================================================================
+
+    // Saat damgalı Canlı Olay ve Alarm Günlüğünü listeler
+    function renderEvents(events) {
+      const listEl = document.getElementById("eventList");
+      const countEl = document.getElementById("eventCount");
+      const arr = events || [];
+      countEl.textContent = `${arr.length} kayıt`;
+
+      if (arr.length === 0) {
+        listEl.innerHTML = `<div class="event-empty">Henüz kayıtlı olay yok...</div>`;
+        return;
+      }
+
+      listEl.innerHTML = arr.map(ev => `
+        <div class="event-item">
+          <span class="event-dot ${escapeHtml(ev.level)}"></span>
+          <span class="event-time">${escapeHtml(ev.time)}</span>
+          <span>${escapeHtml(ev.msg)}</span>
+        </div>
+      `).join("");
+    }
+
+    function updateUI(snap) {
+      const d = snap.data;
+      const st = snap.stats;
+
+      // --- Üst bağlantı rozeti + Canlı veri hızı (Hz) ---
+      const connPill = document.getElementById("connPill");
+      if (snap.connected) {
+        connPill.className = "pill ok num";
+        const hzTxt = snap.rx_hz !== undefined ? ` · ${snap.rx_hz.toFixed(1)} Hz` : "";
+        connPill.innerHTML = `<span class="dot"></span>BAĞLI · ${snap.age_sec.toFixed(1)} s önce${hzTxt}`;
+      } else {
+        connPill.className = "pill crit num";
+        const ageTxt = snap.age_sec === null ? "Veri yok" : `${snap.age_sec.toFixed(1)} s önce`;
+        connPill.innerHTML = `<span class="dot"></span>BAĞLANTI YOK (${ageTxt})`;
+      }
+
+      // --- Kaynak portu ve tıklanabilir CSV İndirme düğmesi ---
+      const portExtra = snap.mode === "serial" ? (snap.port_open ? " (Açık)" : " (Aranıyor...)") : "";
+      document.getElementById("portLabel").textContent = `Kaynak: ${snap.port}${portExtra}`;
+
+      const csvBtn = document.getElementById("csvLabel");
+      if (snap.csv_enabled && st.ok > 0) {
+        csvBtn.textContent = `💾 İndir: ${snap.csv_file}`;
+        csvBtn.classList.remove("disabled");
+      } else {
+        csvBtn.textContent = `💾 CSV: ${snap.csv_file}`;
+        csvBtn.classList.add("disabled");
+      }
+
+      // --- Bağlantı >3 sn koptuğunda eski (bayat) ölçümleri soluklaştır ---
+      const showStale = !snap.connected && Boolean(d);
+      document.getElementById("kpiSection").classList.toggle("stale-data", showStale);
+      document.getElementById("cellsSection").classList.toggle("stale-data", showStale);
+      document.getElementById("staleBadge").classList.toggle("visible", showStale);
+
+      // --- Demo kontrol çubuğu (sadece --demo modunda göster) ---
+      const demoBar = document.getElementById("demoBar");
+      if (snap.mode === "demo") {
+        demoBar.classList.add("visible");
+        document.querySelectorAll(".demo-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.scen === snap.demo_scenario);
+        });
+      } else {
+        demoBar.classList.remove("visible");
+      }
+
+      // --- Olay günlüğünü her durumda güncelle ---
+      renderEvents(snap.events);
+
+      // --- Haberleşme & VDDA kartı ---
+      const commVal = document.getElementById("commVal");
+      const adcErr = d && (d.flags & (1 << 9));
+      if (adcErr) {
+        commVal.textContent = "ADC HATASI";
+        commVal.className = "card-value c-crit";
+      } else if (d && d.vdda_mv !== null) {
+        commVal.textContent = `VDDA ${(d.vdda_mv / 1000).toFixed(3)} V`;
+        commVal.className = "card-value num c-info";
+      } else {
+        commVal.textContent = "VDDA —";
+        commVal.className = "card-value c-off";
+      }
+
+      // Alt alta paket sayaçları (Geçerli / Kayıp / Bozuk)
+      const pktOk = document.getElementById("pktOk");
+      const pktLost = document.getElementById("pktLost");
+      const pktBad = document.getElementById("pktBad");
+      pktOk.textContent = st.ok;
+      pktLost.textContent = st.lost;
+      pktLost.className = st.lost > 0 ? "pkt-num c-warn" : "pkt-num c-off";
+      pktBad.textContent = st.bad;
+      pktBad.className = st.bad > 0 ? "pkt-num c-crit" : "pkt-num c-off";
+
+      // --- Alarm Şeridi + Kritik Sesli Alarm Tetiklemesi ---
+      const banner = document.getElementById("alarmBanner");
+      if (!snap.connected) {
+        banner.className = "alarm-banner crit";
+        banner.innerHTML = `<div class="badge-list"><span class="badge critical">🔌 BAĞLANTI YOK</span> 3 saniyeden uzun süredir STM32 verisi gelmiyor — kablo veya COM portu kontrol edin.</div><span></span>`;
+      } else if (d) {
+        const hasCrit = d.alarms.some(a => a.level === "critical");
+        const hasErr = d.alarms.some(a => a.level === "error");
+
+        // Duman alarmı (Bit 5) veya kritik düşük hücre (Bit 6) varsa ve ses açıksa uyar
+        if ((d.flags & (1 << 5)) || (d.flags & (1 << 6))) {
+          triggerCriticalAlarmSound();
+        }
+
+        if (d.alarms.length === 0) {
+          banner.className = "alarm-banner ok";
+          banner.innerHTML = `<div class="badge-list">✅ SİSTEM SAĞLIKLI — Tüm bağlı hücreler ve sensörler normal aralıkta.</div><span class="num" style="font-size:0.8rem;">Bayrak: 0000</span>`;
+        } else {
+          banner.className = (hasCrit || hasErr) ? "alarm-banner crit" : "alarm-banner warn";
+          const badges = d.alarms.map(a => `<span class="badge ${escapeHtml(a.level)}">${escapeHtml(a.label)}</span>`).join("");
+          banner.innerHTML = `<div class="badge-list">${badges}</div><span class="num" style="font-size:0.8rem;">Bayrak: ${escapeHtml(d.flags_hex)}</span>`;
+        }
+      }
+
+      if (!d) return; // Henüz hiç paket gelmediyse alt kartları boş bırak
+
+      document.getElementById("uptimeLabel").textContent = `Süre: ${formatUptime(d.uptime_s)}`;
+
+      // Geçerli ve arızalı aktif hücreleri baştan tespit et (hem KPI kartı hem 10'lu ızgara için)
+      const validMvs = [];
+      const faultCells = [];
+      for (let i = 0; i < d.cell_count && i < 10; i++) {
+        if (d.cells_mv[i] !== null && d.cells_mv[i] !== undefined) {
+          validMvs.push(d.cells_mv[i]);
+        } else {
+          faultCells.push(`C${i + 1}`);
+        }
+      }
+      const avgMv = validMvs.length > 0
+        ? (validMvs.reduce((a, b) => a + b, 0) / validMvs.length)
+        : null;
+      const adsErr = Boolean(d.flags & (1 << 1));
+
+      // --- Paket Gerilimi kartı ---
+      const packVal = document.getElementById("packVal");
+      const packSub = document.getElementById("packSub");
+      if (d.pack_mv !== null) {
+        packVal.textContent = `${(d.pack_mv / 1000).toFixed(3)} V`;
+        packVal.className = "card-value num c-ok";
+        if (d.min_cell_idx !== null && d.max_cell_idx !== null && d.cell_count > 1) {
+          packSub.textContent = `${d.cell_count}S · Min C${d.min_cell_idx} (${(d.min_cell_mv / 1000).toFixed(3)} V) · Max C${d.max_cell_idx} (${(d.max_cell_mv / 1000).toFixed(3)} V)`;
+        } else {
+          packSub.textContent = `${d.cell_count}S aktif`;
+        }
+      } else if (validMvs.length > 0 && faultCells.length > 0) {
+        packVal.textContent = "HÜCRE HATASI";
+        packVal.className = "card-value c-crit";
+        packSub.textContent = `Hatalı/Kopuk: ${faultCells.join(", ")} (${validMvs.length}/${d.cell_count} sağlam)`;
+      } else {
+        packVal.textContent = "HÜCRE YOK";
+        packVal.className = "card-value c-crit";
+        packSub.textContent = d.cell_count === 1 ? "C1 hücresi bağlı değil / kopuk" : "Geçerli hücre ölçümü alınamadı";
+      }
+
+      // --- Hücre Dengesizliği (ΔV) kartı ---
+      const imbVal = document.getElementById("imbVal");
+      const imbSub = document.getElementById("imbSub");
+      if (d.cell_count > 1 && d.imbalance_mv !== null) {
+        imbVal.textContent = `${d.imbalance_mv} mV`;
+        imbVal.className = d.imbalance_mv > 50 ? "card-value num c-warn" : "card-value num c-ok";
+        imbSub.textContent = d.imbalance_mv > 50 ? "Uyarı: > 50 mV fark var!" : "Dengeli (≤ 50 mV)";
+      } else {
+        imbVal.textContent = "—";
+        imbVal.className = "card-value num c-off";
+        imbSub.textContent = "1S modunda hesaplanmaz";
+      }
+
+      // --- Ortam (BME280) kartı ---
+      const envVal = document.getElementById("envVal");
+      const envSub = document.getElementById("envSub");
+      if (d.temp_c !== null) {
+        envVal.textContent = `${d.temp_c.toFixed(1)} °C`;
+        envVal.className = "card-value num c-info";
+        const rh = d.rh_pct !== null ? `%${d.rh_pct.toFixed(1)}` : "—";
+        const pr = d.press_hpa !== null ? `${d.press_hpa.toFixed(1)} hPa` : "—";
+        envSub.textContent = `Nem: ${rh} · Basınç: ${pr}`;
+      } else {
+        envVal.textContent = "BAĞLI DEĞİL";
+        envVal.className = "card-value c-off";
+        envSub.textContent = "BME280 sensörü yok / bağlı değil";
+      }
+
+      // --- Duman (MQ-2) kartı ---
+      const smokeCard = document.getElementById("smokeCard");
+      const smokeVal = document.getElementById("smokeVal");
+      const smokeSub = document.getElementById("smokeSub");
+      const smokeAlarm = Boolean(d.flags & (1 << 5));
+      const smokeWarmup = Boolean(d.flags & (1 << 3));
+
+      smokeCard.className = smokeAlarm ? "card crit" : "card";
+      if (smokeAlarm) {
+        smokeVal.textContent = "🔥 DUMAN ALARMI!";
+        smokeVal.className = "card-value c-crit";
+        smokeSub.textContent = d.smoke_ratio !== null ? `Rs/R0: ${d.smoke_ratio.toFixed(2)} (Eşik < 0.60!)` : "Alarm aktif";
+      } else if (smokeWarmup) {
+        smokeVal.textContent = "⏳ ISINIYOR";
+        smokeVal.className = "card-value c-info";
+        smokeSub.textContent = "Isıtıcı kararlılığı bekleniyor (120 s)";
+      } else if (d.smoke_ratio !== null) {
+        smokeVal.textContent = "TEMİZ HAVA";
+        smokeVal.className = "card-value c-ok";
+        smokeSub.textContent = `Rs/R0: ${d.smoke_ratio.toFixed(2)} (Normal)`;
+      } else {
+        smokeVal.textContent = "BAĞLI DEĞİL";
+        smokeVal.className = "card-value c-off";
+        smokeSub.textContent = "MQ-2 sensörü yok / bağlı değil";
+      }
+
+      // --- 10 Hücre Kartını Güncelle (Aktif arızalı hücre kırmızı parlar, kullanılmayan yuva PASİF kalır) ---
+      for (let i = 0; i < 10; i++) {
+        const idx = i + 1;
+        const isActiveSlot = (i < d.cell_count);
+        const mv = isActiveSlot ? d.cells_mv[i] : null;
+        const info = classifyCell(mv, isActiveSlot, adsErr);
+
+        document.getElementById(`cell-${idx}`).className = `cell-card ${info.cls}`;
+        document.getElementById(`cell-tag-${idx}`).textContent = info.text;
+        const voltEl = document.getElementById(`cell-v-${idx}`);
+        voltEl.textContent = info.vText;
+        voltEl.className = (isActiveSlot && mv === null) ? "cell-volt num c-crit" : "cell-volt num";
+
+        const bar = document.getElementById(`cell-bar-${idx}`);
+        bar.className = `bar-fill ${info.cls}`;
+        bar.style.width = `${info.pct.toFixed(0)}%`;
+      }
+
+      // --- Yeni Blok: Şu Ana Kadar Ölçülen Hücre Max / Ort / Min / ΔV (mV) ---
+      if (snap.cell_stats) {
+        renderCellStats(snap.cell_stats);
+      } else {
+        updateLocalCellStatsFallback(d, snap.last_rx_clock);
+        renderCellStats(localCellStats);
+      }
+
+      // --- 5 Sekmeli Akışkan Spline Grafik & Sistem Özeti ---
+      renderChart(snap.history);
+
+      const totalPkt = st.ok + st.bad + st.lost;
+      const successPct = totalPkt > 0 ? ((st.ok / totalPkt) * 100).toFixed(1) : "0.0";
+      const csCode = d.raw.includes("*") ? d.raw.slice(d.raw.lastIndexOf("*")) : "";
+
+      const bmeTxt = (d.temp_c !== null) ? "BME280 ✅" : "BME280 ⚠️ Yok";
+      let mq2Txt = "MQ-2 ⚠️ Yok";
+      if (smokeAlarm) mq2Txt = "MQ-2 🔥 ALARM";
+      else if (smokeWarmup) mq2Txt = "MQ-2 ⏳ Isınıyor";
+      else if (d.smoke_ratio !== null) mq2Txt = "MQ-2 ✅ Temiz";
+
+      document.getElementById("diagTime").textContent = `Paket #${d.seq} · ${snap.last_rx_clock}`;
+      document.getElementById("diagCells").textContent = `${validMvs.length} / ${d.cell_count} geçerli (${d.cell_count}S)`;
+      document.getElementById("diagAvg").textContent = avgMv === null ? "—" : `${(avgMv / 1000).toFixed(3)} V (${Math.round(avgMv)} mV)`;
+      document.getElementById("diagSens").textContent = `${bmeTxt}   ·   ${mq2Txt}`;
+
+      const checkEl = document.getElementById("diagCheck");
+      if (st.last_error) {
+        checkEl.textContent = `⚠️ ${st.last_error}`;
+        checkEl.className = "diag-val num c-warn";
+      } else {
+        checkEl.textContent = `✅ Doğrulandı (${csCode})`;
+        checkEl.className = "diag-val num c-ok";
+      }
+
+      const qualEl = document.getElementById("diagQual");
+      qualEl.textContent = `%${successPct} · Paket: ${st.ok} geçerli · ${st.lost} kayıp · ${st.bad} bozuk`;
+      qualEl.className = (st.bad > 0 || st.lost > 0) ? "diag-val num c-warn" : "diag-val num c-ok";
+
+      document.getElementById("rawFrame").textContent = d.raw;
+    }
+
+    // =========================================================================
+    // 5. SUNUCUDAN HER 1 SANİYEDE BİR VERİ ÇEK + DEMO BUTONLARINI BAĞLA
+    // =========================================================================
+    async function pollData() {
+      try {
+        const res = await fetch("/api/data", { cache: "no-store" });
+        const snap = await res.json();
+        updateUI(snap);
+      } catch (err) {
+        // Flask sunucusu durduysa donup kalma, kartları soluklaştır ve kullanıcıyı uyar!
+        const connPill = document.getElementById("connPill");
+        connPill.className = "pill crit";
+        connPill.innerHTML = `<span class="dot"></span>SUNUCU KAPALI`;
+        document.getElementById("kpiSection").classList.add("stale-data");
+        document.getElementById("cellsSection").classList.add("stale-data");
+        document.getElementById("staleBadge").classList.add("visible");
+        const banner = document.getElementById("alarmBanner");
+        banner.className = "alarm-banner crit";
+        banner.innerHTML = `<div class="badge-list"><span class="badge critical">SUNUCU HATASI</span> Python (nicd_monitor.py) sunucusuna ulaşılamıyor.</div><span></span>`;
+      }
+    }
+
+    // Demo butonlarına tıklanınca sunucuya yeni senaryoyu gönder
+    document.querySelectorAll(".demo-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        await fetch("/api/demo_scenario", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ scenario: btn.dataset.scen }),
+        });
+        pollData();
+      });
+    });
+
+    pollData();                  // Sayfa açılır açılmaz ilk veriyi çek
+    setInterval(pollData, 1000); // Her 1000 ms'de (1 Hz) canlı yenile
+  </script>
+</body>
+
+</html>

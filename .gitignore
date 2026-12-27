@@ -1,0 +1,19 @@
+# STM32CubeIDE build output
+Debug/
+Release/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# CSV logs written by the PC software
+pc-app/kayitlar/
+
+# Office and Windows temporary files
+~$*
+Thumbs.db
+desktop.ini
+
+# STM32CubeMX code-generation backups
+*.bak

@@ -1,0 +1,24 @@
+# Normalize line endings: text files are stored with LF in the repository
+* text=auto
+
+# Windows-only scripts keep CRLF in the working tree
+*.ps1  text eol=crlf
+*.bat  text eol=crlf
+
+# Binary files: never diff or convert
+*.docx binary
+*.xlsx binary
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.zip  binary
+*.hex  binary
+*.bin  binary
+*.elf  binary
+
+# GitHub language statistics (Linguist only; Git, the build and line endings are unaffected):
+# ST's HAL/CMSIS libraries and the CubeMX startup files are third-party code,
+# so they are left out of the language bar and it shows the project's own code.
+**/Drivers/**  linguist-vendored
+**/Middlewares/**  linguist-vendored
+**/Startup/**  linguist-vendored
